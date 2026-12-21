@@ -48,6 +48,7 @@ func (self *Region) setPingTime() {
 	pinger, err := ping.NewPinger(wg.Ip)
 	if err != nil {
 		self.PingTime = time.Duration(0)
+		return
 	}
 	pinger.Count = 3
 	pinger.Timeout = 1 * time.Second
