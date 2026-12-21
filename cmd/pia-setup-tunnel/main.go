@@ -102,7 +102,7 @@ func main() {
 		// forwarding and wireguard
 		for i := range regions {
 			r := &regions[i]
-			if r.HasWg() && r.PortForward {
+			if r.HasWg() && r.PortForward && !r.Offline {
 				reg = r
 				fmt.Printf("Selected region %s (%s), having ping time %d ms\n", r.Id, r.Name, r.PingTime.Milliseconds())
 				break

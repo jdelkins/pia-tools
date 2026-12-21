@@ -3,6 +3,7 @@ package pia
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"sort"
 	"sync"
@@ -15,13 +16,14 @@ type Region struct {
 	Id          string              `json:"id"`
 	Name        string              `json:"name"`
 	PortForward bool                `json:"port_forward"`
+	Offline     bool                `json:"offline"`
 	Servers     map[string][]Server `json:"servers"`
 	PingTime    time.Duration
 }
 
 func (self *Region) server(typ string) *Server {
-	s, ok := self.Servers[typ]
-	if !ok {
+	s := self.Servers[typ]
+	if len(s) == 0 {
 		return nil
 	}
 	return &s[0]
@@ -41,7 +43,7 @@ func (self *Region) HasWg() bool {
 
 func (self *Region) setPingTime() {
 	wg := self.WgServer()
-	if wg == nil {
+	if wg == nil || self.Offline {
 		self.PingTime = time.Duration(0)
 		return
 	}
@@ -93,13 +95,17 @@ func RegionsWithPingTime() ([]Region, error) {
 	return regions, nil
 }
 
+var serverListURL = "https://serverlist.piaservers.net/vpninfo/servers/v7"
+
 func Regions() ([]Region, error) {
-	const pia_url_servers = "https://serverlist.piaservers.net/vpninfo/servers/v4"
-	resp, err := publicHTTPClient.Get(pia_url_servers)
+	resp, err := publicHTTPClient.Get(serverListURL)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("server list request failed: %s", resp.Status)
+	}
 
 	var _r struct {
 		Regions []Region `json:"regions"`
@@ -118,6 +124,9 @@ func FindRegion(id string) (*Region, error) {
 	for i := range regions {
 		r := &regions[i]
 		if r.Id == id {
+			if r.Offline {
+				return nil, fmt.Errorf("Region %s (%s) was found but is currently offline", r.Id, r.Name)
+			}
 			if r.WgServer() == nil {
 				return nil, fmt.Errorf("Region %s (%s) was found but does not have a WireGuard server", r.Id, r.Name)
 			}

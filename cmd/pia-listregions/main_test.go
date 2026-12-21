@@ -59,6 +59,17 @@ func TestWriteRegions(t *testing.T) {
 	}
 }
 
+func TestWriteRegionsOffline(t *testing.T) {
+	regions := []pia.Region{{Id: "down", Name: "Down", Offline: true, PingTime: time.Millisecond}}
+	var output bytes.Buffer
+	if err := writeRegions(&output, regions); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output.String(), "offline") {
+		t.Errorf("offline region not marked: %q", output.String())
+	}
+}
+
 func TestWriteRegionsEmpty(t *testing.T) {
 	var output bytes.Buffer
 	if err := writeRegions(&output, nil); err != nil {

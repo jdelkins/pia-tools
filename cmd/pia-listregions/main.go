@@ -35,7 +35,9 @@ func writeRegions(output io.Writer, regions []pia.Region) error {
 		if r.PortForward {
 			pf = " ✓"
 		}
-		if r.PingTime == 0 {
+		if r.Offline {
+			fmt.Fprintf(w, "%s\t%s\toffline\t%s\t%s\n", r.Id, r.Name, wg, pf)
+		} else if r.PingTime == 0 {
 			fmt.Fprintf(w, "%s\t%s\tN/A\t%s\t%s\n", r.Id, r.Name, wg, pf)
 		} else {
 			fmt.Fprintf(w, "%s\t%s\t%d ms\t%s\t%s\n", r.Id, r.Name, r.PingTime.Milliseconds(), wg, pf)
